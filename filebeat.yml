@@ -1,0 +1,76 @@
+filebeat.inputs:
+  - type: container
+    id: docker-logs
+    paths:
+      - /var/lib/docker/containers/*/*-json.log
+
+processors:
+  - add_docker_metadata: ~
+
+  - drop_event:
+      when:
+        not:
+          equals:
+            container.name: "goflow2"
+
+  - decode_json_fields:
+      fields: ["message"]
+      target: ""
+      overwrite_keys: true
+
+  - drop_fields:
+      fields:
+        - message
+        - log
+        - stream
+        - container.id
+        - container.image
+        - container.labels
+        - container.runtime
+        - docker
+        - host
+        - agent
+        - ecs
+        - fragment_offset
+        - icmp_code
+        - icmp_type
+        - input.type
+        - ip_flags
+        - ip_ttl
+        - ipv6_flow_label
+        - ipv6_routing_header_addresses
+        - ipv6_routing_header_seg_left
+        - layer_size
+        - layer_stack
+        - mpls_ip
+        - mpls_label
+        - mpls_ttl
+        - observation_domain_id
+        - observation_point_id
+        - sampling_rate
+        - src_mac
+        - src_vlan
+        - dst_vlan
+        - dst_mac
+        - fragment_id
+        - input
+        - sequence_num
+        - vlan_id
+        - dst_net
+        - src_net
+        - dst_as
+        - src_as
+        - next_hop
+        - next_hop_as
+      ignore_missing: true
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  index: "goflow2-%{+yyyy.MM.dd}"
+  pipeline: "netflow-final"
+
+setup.ilm.enabled: true
+setup.ilm.policy_name: goflow2-policy
+
+setup.template.name: goflow2
+setup.template.pattern: "goflow2-*"
